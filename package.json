@@ -1,0 +1,43 @@
+{
+  "name": "opencode-v2-structured-output",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Per-prompt structured output for OpenCode v2: schema-armed tool, full JSON Schema validation via ajv, inline `required: true`",
+  "license": "MIT",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "structured-output",
+    "json-schema",
+    "ajv"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moda20/opencode-v2-structured-output.git"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "CONTRIBUTING.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "bundle": "bun build src/index.ts --target=bun --external '@opencode/plugin' --external 'effect' --outfile=dist/index.js && tsc -p tsconfig.json",
+    "test": "bun test"
+  },
+  "peerDependencies": {
+    "@opencode/plugin": "^2.0.0"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.4.6",
+    "typescript": "^5.9.3"
+  }
+}

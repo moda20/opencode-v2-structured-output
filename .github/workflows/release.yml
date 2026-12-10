@@ -1,0 +1,73 @@
+name: release
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          # pinned so release bundles are byte-stable
+          bun-version: "1.4.5"
+      - run: bun install --frozen-lockfile
+      - run: bun test
+      - run: bun run bundle
+      - name: Smoke-import the built artifact
+        run: |
+          bun -e 'const m = await import("./dist/index.js"); if (typeof m.structuredOutput !== "object" || m.TOOL_NAME !== "structured_output_submit") throw new Error("bad exports")'
+
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # full history: the release commit is tagged on top of it
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - id: version
+        run: |
+          VERSION="$(node -p "require(\"./package.json\").version")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+      - run: bun install --frozen-lockfile
+        if: steps.version.outputs.release == 'true'
+      - run: bun run bundle
+        if: steps.version.outputs.release == 'true'
+      - name: Smoke-import the built artifact
+        if: steps.version.outputs.release == 'true'
+        run: |
+          bun -e 'const m = await import("./dist/index.js"); if (typeof m.structuredOutput !== "object" || m.TOOL_NAME !== "structured_output_submit") throw new Error("bad exports")'
+      - name: Rewrite package.json and server.js to the runtime shape
+        if: steps.version.outputs.release == 'true'
+        run: node scripts/rewrite-manifest-for-release.mjs
+      - name: Tag the release commit (master never receives it)
+        if: steps.version.outputs.release == 'true'
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dist server.js package.json
+          git commit -m "chore(release): v${VERSION} [skip ci]"
+          git tag -a "v${VERSION}" -m "v${VERSION}"
+          git push origin "v${VERSION}"
+      - uses: softprops/action-gh-release@v3.0.5
+        if: steps.version.outputs.release == 'true'
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: v${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          make_latest: "true"
