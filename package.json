@@ -16,13 +16,13 @@
     "url": "git+https://github.com/moda20/opencode-v2-structured-output.git"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./server": "./src/index.ts"
+    ".": "./server.js",
+    "./server": "./server.js"
   },
   "files": [
-    "src",
+    "server.js",
+    "dist",
     "README.md",
-    "CONTRIBUTING.md",
     "LICENSE"
   ],
   "scripts": {
